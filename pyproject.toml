@@ -33,7 +33,7 @@ dependencies = [
     # Line-separator
     "flask-limiter==4.1.1",
     # Line-separator
-    "geopandas==1.2.0",
+    "geopandas==1.2.1",
     # Line-separator
     "osmnx==2.1.2",
     # Line-separator
