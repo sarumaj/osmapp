@@ -65,7 +65,7 @@ POLL_FOR_THE_SAVE = """() => {
 # straight past — and "did not catch it" and "it was never shown" would then be
 # the same result, which is the bug this is here for.
 WATCH_BODY = """
-    window.__overlay = { events: [], pendingAtHide: null };
+    window.__overlay = { events: [], shownText: "", pendingAtHide: null };
     const watch = () => {
         const el = document.getElementById("loading-overlay");
         if (!el) return setTimeout(watch, 5);
@@ -75,6 +75,10 @@ WATCH_BODY = """
             if (now === shown) return;
             shown = now;
             window.__overlay.events.push(now ? "shown" : "hidden");
+            if (now) {
+                const box = document.getElementById("loading-box");
+                window.__overlay.shownText = box ? box.textContent : "";
+            }
             // Whatever puts the spinner up takes the gap recount down with it,
             // so by the time it comes down there is nothing left scheduled.
             if (!now) window.__overlay.pendingAtHide = window.App.gaps.flush();
@@ -129,12 +133,18 @@ def test_an_expensive_project_says_it_is_working(sample: Page):
         window.App.polygons.deleteClusters([window.App.state.clusters[0].layer]);
     }""")
 
+    # Recorded with MutationObserver rather than polled: ui.busy paints the overlay
+    # for 30 ms before running work on the five-territory sample, a window a polling
+    # assertion can miss under CI load.
+    sample.evaluate(WATCH_FROM_NOW)
     sample.evaluate("() => window.App.history.undo()")
+    sample.wait_for_function("() => window.__overlay.events.length >= 2", timeout=15000)
 
-    # Shown before the work starts, which is the whole point of deferring it.
-    expect(sample.locator(OVERLAY)).to_be_visible()
-    expect(sample.locator("#loading-box")).to_contain_text("back")
-
+    probe = sample.evaluate("() => window.__overlay")
+    assert probe["events"][:2] == ["shown", "hidden"], (
+        "undo ran with nothing on screen to say so"
+    )
+    assert "back" in probe["shownText"].lower()
     expect(sample.locator(OVERLAY)).to_be_hidden()
     assert sample.evaluate("() => window.App.state.clusters.length") == before, (
         "the spinner came down but the work never happened"
@@ -158,9 +168,14 @@ def test_the_paths_that_rewrite_territories_are_covered(sample: Page, action: st
     sample.wait_for_function("() => window.App.gaps.count() > 0", timeout=10000)
 
     sample.evaluate(EXPENSIVE, 500)
+    sample.evaluate(WATCH_FROM_NOW)
     sample.evaluate(f"() => {{ {action}; }}")
+    sample.wait_for_function("() => window.__overlay.events.length >= 2", timeout=15000)
 
-    expect(sample.locator(OVERLAY)).to_be_visible()
+    probe = sample.evaluate("() => window.__overlay")
+    assert probe["events"][:2] == ["shown", "hidden"], (
+        f"{action} ran with nothing on screen to say so"
+    )
     expect(sample.locator(OVERLAY)).to_be_hidden()
 
 
