@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The release bot
 writes each version's section from the commits (Conventional Commits) and the hand-written
 Unreleased section.
 
+## 1.3.13 - 2026-12-07
+
+### Dependencies
+
+- update dependency geopandas to v1.2.1
+
 ## 1.3.12 - 2026-11-23
 
 ### Dependencies
