@@ -26,7 +26,7 @@ name: Build, Test and Deploy OSM App
         type: boolean
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref_type != 'tag' && !inputs.tag && !inputs.deploy }}
 jobs:
   vendor:
     name: Sync vendored assets
