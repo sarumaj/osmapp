@@ -60,7 +60,7 @@ where = ["src"]
 [project.optional-dependencies]
 test = [
     # Line-separator
-    "playwright==1.65.3",
+    "playwright==1.66.0",
     # Line-separator
     "pytest==9.2.0",
     # Line-separator
